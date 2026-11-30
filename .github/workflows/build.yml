@@ -72,7 +72,7 @@ jobs:
           # -fcommon: 修复 GCC10+ 的 yylloc multiple definition
           # -Wno-error: 老内核的新警告不当错误
           set +e
-          make -k -j$(nproc) HOSTCFLAGS="-fcommon -w" KCFLAGS="-Wno-error -I$PWD/sound/soc/msm -I$PWD/drivers/battery_v2 -I$PWD/drivers/gpu/msm -I$PWD/include/trace" > build.log 2>&1
+          make -k -j$(nproc) HOSTCFLAGS="-fcommon -w" KCFLAGS="-Wno-error -I$PWD/sound/soc/msm -I$PWD/drivers/battery_v2 -I$PWD/drivers/gpu/msm -I$PWD/include/trace -I$PWD/drivers/platform/msm/ipa/ipa_v2 -I$PWD/drivers/platform/msm/ipa/ipa_v3 -I$PWD/drivers/platform/msm/mhi -I$PWD/drivers/soc/qcom -I$PWD/drivers/net/ethernet/msm -I$PWD/drivers/media/platform/msm/camera_v2 -I$PWD/drivers/media/platform/msm/camera_v2/isp -I$PWD/drivers/media/platform/msm/camera_v2/sensor/io -I$PWD/drivers/media/platform/msm/camera_v2/common -I$PWD/drivers/media/platform/msm/ais/isp -I$PWD/drivers/media/platform/msm/ais/sensor/io -I$PWD/include/uapi/media" > build.log 2>&1
           rc=$?
           echo "=== make exit: $rc ==="
           tail -80 build.log
