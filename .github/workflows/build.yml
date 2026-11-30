@@ -72,7 +72,7 @@ jobs:
           # -fcommon: 修复 GCC10+ 的 yylloc multiple definition
           # -Wno-error: 老内核的新警告不当错误
           set +e
-          make -j$(nproc) HOSTCFLAGS="-fcommon -w" KCFLAGS="-Wno-error -I$PWD/sound/soc/msm -I$PWD/drivers/battery_v2" > build.log 2>&1
+          make -k -j$(nproc) HOSTCFLAGS="-fcommon -w" KCFLAGS="-Wno-error -I$PWD/sound/soc/msm -I$PWD/drivers/battery_v2 -I$PWD/drivers/gpu/msm -I$PWD/include/trace" > build.log 2>&1
           rc=$?
           echo "=== make exit: $rc ==="
           tail -80 build.log
@@ -99,5 +99,6 @@ jobs:
           name: kernel-zram-${{ github.event.inputs.defconfig }}
           path: out/
           retention-days: 30
+
 
 
