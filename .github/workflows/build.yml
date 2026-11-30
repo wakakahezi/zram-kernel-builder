@@ -59,6 +59,24 @@ jobs:
           sys.exit(subprocess.call(sys.argv[1:]))
           PYEOF
           chmod +x scripts/gcc-wrapper.py
+          # 每个目录只 include 自己的头文件，避免同名 tracepoint 重复定义
+          for d in \
+            drivers/platform/msm/ipa/ipa_v2 \
+            drivers/platform/msm/ipa/ipa_v3 \
+            drivers/platform/msm/mhi \
+            drivers/soc/qcom \
+            drivers/net/ethernet/msm \
+            drivers/media/platform/msm/camera_v2 \
+            drivers/media/platform/msm/camera_v2/isp \
+            drivers/media/platform/msm/camera_v2/sensor/io \
+            drivers/media/platform/msm/camera_v2/common \
+            drivers/media/platform/msm/ais/isp \
+            drivers/media/platform/msm/ais/sensor/io ; do
+            if [ -f "$d/Makefile" ] && ! grep -q 'ccflags-y += -I$(src)' "$d/Makefile" 2>/dev/null; then
+              echo 'ccflags-y += -I$(src)' >> "$d/Makefile"
+              echo "patched $d/Makefile"
+            fi
+          done
           head -5 scripts/gcc-wrapper.py
           # 其他可能存在的 py2 脚本，逐个检查语法
           for f in $(grep -rl "print \"" scripts/ 2>/dev/null | head -10); do
@@ -72,7 +90,7 @@ jobs:
           # -fcommon: 修复 GCC10+ 的 yylloc multiple definition
           # -Wno-error: 老内核的新警告不当错误
           set +e
-          make -k -j$(nproc) HOSTCFLAGS="-fcommon -w" KCFLAGS="-Wno-error -Wno-error=implicit-function-declaration -Wno-implicit-function-declaration -I$PWD/sound/soc/msm -I$PWD/drivers/battery_v2 -I$PWD/drivers/gpu/msm -I$PWD/include/trace -I$PWD/drivers/platform/msm/ipa/ipa_v2 -I$PWD/drivers/platform/msm/ipa/ipa_v3 -I$PWD/drivers/platform/msm/mhi -I$PWD/drivers/soc/qcom -I$PWD/drivers/net/ethernet/msm -I$PWD/drivers/media/platform/msm/camera_v2 -I$PWD/drivers/media/platform/msm/camera_v2/isp -I$PWD/drivers/media/platform/msm/camera_v2/sensor/io -I$PWD/drivers/media/platform/msm/camera_v2/common -I$PWD/drivers/media/platform/msm/ais/isp -I$PWD/drivers/media/platform/msm/ais/sensor/io -I$PWD/include/uapi/media" > build.log 2>&1
+          make -k -j$(nproc) HOSTCFLAGS="-fcommon -w" KCFLAGS="-Wno-error -Wno-error=implicit-function-declaration -Wno-implicit-function-declaration -I$PWD/sound/soc/msm -I$PWD/drivers/battery_v2 -I$PWD/drivers/gpu/msm -I$PWD/include/trace -I$PWD/include/uapi/media" > build.log 2>&1
           rc=$?
           echo "=== make exit: $rc ==="
           tail -80 build.log
