@@ -1,0 +1,70 @@
+name: build-zram-kernel
+
+on:
+  workflow_dispatch:
+    inputs:
+      defconfig:
+        description: 'defconfig name (dreamqlte_chn_open_defconfig = G9500, dream2qlte_chn_open_defconfig = G9550)'
+        default: 'dream2qlte_chn_open_defconfig'
+        required: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout kernel source (icepie, branch pp)
+        uses: actions/checkout@v4
+        with:
+          repository: icepie/android_kernel_samsung_msm8998
+          ref: pp
+          fetch-depth: 1
+          path: kernel
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential bc flex bison libssl-dev libelf-dev \
+            python3 gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu
+          aarch64-linux-gnu-gcc --version | head -1
+
+      - name: Configure with zram enabled
+        working-directory: kernel
+        run: |
+          export ARCH=arm64
+          export CROSS_COMPILE=aarch64-linux-gnu-
+          make ${{ github.event.inputs.defconfig }}
+          scripts/config --enable ZRAM \
+                         --enable ZRAM_LZ4_COMPRESS \
+                         --enable CRYPTO_LZ4 \
+                         --enable ZSMALLOC \
+                         --enable SWAP \
+                         --disable ZRAM_WRITEBACK
+          make olddefconfig
+          echo "=== resulting config ==="
+          grep -E '^CONFIG_(ZRAM|ZSMALLOC|CRYPTO_LZ4|SWAP)' .config || true
+
+      - name: Build kernel
+        working-directory: kernel
+        run: |
+          export ARCH=arm64
+          export CROSS_COMPILE=aarch64-linux-gnu-
+          make -j$(nproc) KCFLAGS=-Wno-error 2>&1 | tail -80
+          echo "=== build exit: $? ==="
+
+      - name: Collect artifacts
+        run: |
+          mkdir -p out
+          cp kernel/arch/arm64/boot/Image.gz-dtb out/ 2>/dev/null || true
+          cp kernel/arch/arm64/boot/Image.gz out/ 2>/dev/null || true
+          cp kernel/arch/arm64/boot/Image out/ 2>/dev/null || true
+          find kernel/arch/arm64/boot/dts -name '*.dtb' -exec cp {} out/ \; 2>/dev/null || true
+          cp kernel/.config out/kernel.config 2>/dev/null || true
+          ls -la out/
+
+      - name: Upload kernel artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kernel-zram-${{ github.event.inputs.defconfig }}
+          path: out/
+          retention-days: 30
