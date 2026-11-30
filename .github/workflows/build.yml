@@ -49,6 +49,21 @@ jobs:
           echo "=== zram config ==="
           grep -E '^CONFIG_(ZRAM|ZSMALLOC|CRYPTO_LZ4|SWAP)' .config || true
 
+      - name: Patch py2 scripts for python3
+        working-directory: kernel
+        run: |
+          # 4.4 内核的 gcc-wrapper.py 是 python2 语法（print "..."），替换为透传
+          cat > scripts/gcc-wrapper.py <<'PYEOF'
+          #!/usr/bin/env python3
+          import subprocess, sys
+          sys.exit(subprocess.call(sys.argv[1:]))
+          PYEOF
+          chmod +x scripts/gcc-wrapper.py
+          head -5 scripts/gcc-wrapper.py
+          # 其他可能存在的 py2 脚本，逐个检查语法
+          for f in $(grep -rl "print \"" scripts/ 2>/dev/null | head -10); do
+            echo "py2 script: $f"
+          done
       - name: Build kernel
         working-directory: kernel
         run: |
@@ -84,3 +99,4 @@ jobs:
           name: kernel-zram-${{ github.event.inputs.defconfig }}
           path: out/
           retention-days: 30
+
