@@ -43,8 +43,8 @@ jobs:
         run: |
           export ARCH=arm64
           export CROSS_COMPILE=aarch64-linux-gnu-
-          # 用设备原厂 config 作基准（从 /proc/config.gz 提取），只开 zram
-          cp ../builder/configs/orig_g9550.config .config
+          # 方案 B：用 icepie 自己的 defconfig（匹配他的源码），只追加 zram
+          make ${{ github.event.inputs.defconfig }}
           scripts/config --file .config --enable ZRAM --enable ZRAM_LZ4_COMPRESS
           scripts/config --file .config --disable ARM64_ERRATUM_843419 || true
           sed -i 's/-mpc-relative-literal-loads//g' arch/arm64/Makefile || true
