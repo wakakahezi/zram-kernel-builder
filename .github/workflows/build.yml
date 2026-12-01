@@ -38,22 +38,14 @@ jobs:
         run: |
           export ARCH=arm64
           export CROSS_COMPILE=aarch64-linux-gnu-
-          make ${{ github.event.inputs.defconfig }}
-          scripts/config --enable ZRAM \
-                         --enable ZRAM_LZ4_COMPRESS \
-                         --enable CRYPTO_LZ4 \
-                         --enable ZSMALLOC \
-                         --enable SWAP \
-                         --disable ZRAM_WRITEBACK
-          # G9500 的 defconfig 开了 ARM64_ERRATUM_843419，会用 Android GCC 专有选项
-          scripts/config --disable ARM64_ERRATUM_843419 || true
-          # 兜底：万一 Makefile 硬编码了该选项，直接去掉
+          # 用设备原厂 config 作基准（从 /proc/config.gz 提取），只开 zram
+          cp ../configs/orig_g9550.config .config
+          scripts/config --file .config --enable ZRAM --enable ZRAM_LZ4_COMPRESS
+          scripts/config --file .config --disable ARM64_ERRATUM_843419 || true
           sed -i 's/-mpc-relative-literal-loads//g' arch/arm64/Makefile || true
           make olddefconfig
-          grep -E 'ERRATUM_843419' .config || echo "erratum disabled"
           echo "=== zram config ==="
           grep -E '^CONFIG_(ZRAM|ZSMALLOC|CRYPTO_LZ4|SWAP)' .config || true
-
       - name: Patch py2 scripts for python3
         working-directory: kernel
         run: |
