@@ -14,6 +14,11 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 180
     steps:
+      - name: Checkout this repo (for configs)
+        uses: actions/checkout@v4
+        with:
+          path: builder
+
       - name: Checkout kernel source (icepie, branch pp)
         uses: actions/checkout@v4
         with:
@@ -39,7 +44,7 @@ jobs:
           export ARCH=arm64
           export CROSS_COMPILE=aarch64-linux-gnu-
           # 用设备原厂 config 作基准（从 /proc/config.gz 提取），只开 zram
-          cp ../configs/orig_g9550.config .config
+          cp ../builder/configs/orig_g9550.config .config
           scripts/config --file .config --enable ZRAM --enable ZRAM_LZ4_COMPRESS
           scripts/config --file .config --disable ARM64_ERRATUM_843419 || true
           sed -i 's/-mpc-relative-literal-loads//g' arch/arm64/Makefile || true
