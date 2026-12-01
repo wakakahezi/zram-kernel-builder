@@ -45,7 +45,12 @@ jobs:
                          --enable ZSMALLOC \
                          --enable SWAP \
                          --disable ZRAM_WRITEBACK
+          # G9500 的 defconfig 开了 ARM64_ERRATUM_843419，会用 Android GCC 专有选项
+          scripts/config --disable ARM64_ERRATUM_843419 || true
+          # 兜底：万一 Makefile 硬编码了该选项，直接去掉
+          sed -i 's/-mpc-relative-literal-loads//g' arch/arm64/Makefile || true
           make olddefconfig
+          grep -E 'ERRATUM_843419' .config || echo "erratum disabled"
           echo "=== zram config ==="
           grep -E '^CONFIG_(ZRAM|ZSMALLOC|CRYPTO_LZ4|SWAP)' .config || true
 
